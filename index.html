@@ -1,0 +1,195 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    background: #191919;
+    color: #e5e5e5;
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 12px;
+}
+
+.widget {
+    background: #302822;
+    border-radius: 8px;
+    padding: 20px;
+}
+
+h2 {
+    color: #BA856F;
+    text-align: center;
+    font-weight: normal;
+    margin-top: 0;
+}
+
+.progress-info {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 10px;
+}
+
+.progress-bar {
+    background: #51433B;
+    height: 8px;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 20px;
+}
+
+#progress {
+    background: #BA856F;
+    height: 100%;
+    width: 0%;
+    border-radius: 10px;
+    transition: width 0.3s;
+}
+
+.task {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+input[type="checkbox"] {
+    accent-color: #BA856F;
+    width: 16px;
+    height: 16px;
+}
+
+.completed {
+    text-decoration: line-through;
+    opacity: 0.5;
+}
+</style>
+</head>
+
+<body>
+
+<div class="widget">
+    <h2>Morning routine</h2>
+
+    <div class="progress-info">
+        <span id="counter"></span>
+        <span id="percentage">0%</span>
+    </div>
+
+    <div class="progress-bar">
+        <div id="progress"></div>
+    </div>
+
+    <div id="checklist"></div>
+</div>
+
+<script>
+const tasks = [
+    "Réveil à 6h30",
+    "Boire un verre d'eau",
+    "Faire du sport",
+    "Prendre une douche",
+    "Lire 10 minutes"
+];
+
+const storageKey = "morning-routine";
+
+function getDate() {
+    return new Date().toLocaleDateString("fr-FR");
+}
+
+let currentDate = getDate();
+let saved;
+
+try {
+    saved = JSON.parse(localStorage.getItem(storageKey));
+} catch {
+    saved = null;
+}
+
+let checked = tasks.map((task, i) =>
+    saved?.date === currentDate &&
+    saved?.tasks?.[i] === task
+        ? Boolean(saved.checked[i])
+        : false
+);
+
+function save() {
+    try {
+        localStorage.setItem(storageKey, JSON.stringify({
+            date: currentDate,
+            tasks: tasks,
+            checked: checked
+        }));
+    } catch {}
+}
+
+function updateProgress() {
+    const total = tasks.length;
+    const done = checked.filter(Boolean).length;
+    const percent = total
+        ? Math.round(done / total * 100)
+        : 0;
+
+    document.getElementById("counter").textContent =
+        `${done} / ${total} tâches terminées`;
+
+    document.getElementById("percentage").textContent =
+        percent + "%";
+
+    document.getElementById("progress").style.width =
+        percent + "%";
+
+    save();
+}
+
+function render() {
+    const container = document.getElementById("checklist");
+    container.innerHTML = "";
+
+    tasks.forEach((task, i) => {
+        const label = document.createElement("label");
+        label.className = "task";
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = checked[i];
+
+        const text = document.createElement("span");
+        text.textContent = task;
+        text.classList.toggle("completed", checked[i]);
+
+        checkbox.addEventListener("change", () => {
+            checked[i] = checkbox.checked;
+            text.classList.toggle("completed", checked[i]);
+            updateProgress();
+        });
+
+        label.append(checkbox, text);
+        container.appendChild(label);
+    });
+
+    updateProgress();
+}
+
+function checkNewDay() {
+    if (getDate() !== currentDate) {
+        currentDate = getDate();
+        checked = tasks.map(() => false);
+        render();
+    }
+}
+
+render();
+setInterval(checkNewDay, 1000);
+window.addEventListener("focus", checkNewDay);
+</script>
+
+</body>
+</html>
